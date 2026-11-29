@@ -1,9 +1,13 @@
+"""Draw walls from the maze supplied by the backend."""
+
 import pygame
 
-# from maze import generate_maze
+from .maze import MazeGrid
 
 
-def draw_maze(screen, maze, cell_size, margin=0):
+def draw_maze(screen: pygame.Surface, maze: MazeGrid,
+              cell_size: int, margin: int = 0) -> None:
+    """Draw each cell's walls without changing the maze."""
 
     for y in range(maze.height):
         for x in range(maze.width):

@@ -2,7 +2,6 @@
 
 This file contains the parser. The JSON file contains its input data.
 load_config() returns a dictionary that the game can use.
-Run this file directly to print the checked settings without starting a game.
 """
 
 import json
@@ -59,7 +58,7 @@ def validate_config(raw: object) -> dict:
 
     config: dict = {}
 
-    # This plan starts with exactly 3 lives, as explained in PARSING.md.
+    # Each new game starts with exactly three lives.
     config["lives"] = read_integer(raw, "lives", 3, 3, 3, "lives")
 
     seed = 42
@@ -95,10 +94,6 @@ def validate_config(raw: object) -> dict:
             "highscore_filename is missing. Using highscores.json.")
     else:
         value = raw["highscore_filename"]
-        # if "#" in value:
-        #     logging.warning(
-        #         "highscore_filename must be text. Using highscores.json.",
-        #     )
         if not isinstance(value, str):
             logging.warning(
                 "highscore_filename must be text. Using highscores.json.",
@@ -171,44 +166,3 @@ def load_config(path: Path) -> dict:
     raw = json.loads(clean_text, parse_constant=reject_constant)
     config = validate_config(raw)
     return config
-
-
-# def main() -> int:
-#     """Accept one file path and print the checked settings."""
-#     logging.basicConfig(level=logging.WARNING, format="Warning: %(message)s")
-
-#     if len(sys.argv) != 2:
-#         print(
-#             "Usage: python3 " + str(Path(__file__).resolve()) + "\
-#  CONFIG_FILE",
-#             file=sys.stderr,
-#         )
-#         return 2
-
-#     path = Path(sys.argv[1])
-
-#     try:
-#         config = load_config(path)
-#     except json.JSONDecodeError as error:
-#         print(
-#             "Error: invalid JSON at line " + str(error.lineno)
-#             + ", column " + str(error.colno) + ".",
-#             file=sys.stderr,
-#         )
-#         return 2
-#     except (OSError, UnicodeError, ValueError) as error:
-#         print("Error: " + str(error), file=sys.stderr)
-#         return 2
-
-#     # print(json.dumps(config, indent=2))
-#     print("{")
-
-#     for key, value in config.items():
-#         print('  "' + key + '": ' + str(value) + ",")
-
-#     print("}")
-#     return 0
-
-
-# if __name__ == "__main__":
-#     raise SystemExit(main())

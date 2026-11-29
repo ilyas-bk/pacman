@@ -1,13 +1,17 @@
 from dataclasses import dataclass
 
+
 class Position:
     pass
+
 
 class GhostState:
     pass
 
+
 class GameStatus:
     pass
+
 
 @dataclass
 class GameState:

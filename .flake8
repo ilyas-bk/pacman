@@ -1,0 +1,2 @@
+[flake8]
+extend-exclude = .venv,.git,.mypy_cache,mazegenerator,mazegenerator-00001,mazegenerator-2.1.0.dist-info
