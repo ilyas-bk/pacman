@@ -32,7 +32,6 @@ def read_integer(data: dict, key: str, default: int, minimum: int,
 
     value = data[key]
 
-    # True and False count as integers in Python. Reject them as settings.
     if isinstance(value, bool) or not isinstance(value, int):
         logging.warning(
             "%s must be an integer from %s to %s. Using %s.",
@@ -58,7 +57,6 @@ def validate_config(raw: object) -> dict:
 
     config: dict = {}
 
-    # Each new game starts with exactly three lives.
     config["lives"] = read_integer(raw, "lives", 3, 3, 3, "lives")
 
     seed = 42
