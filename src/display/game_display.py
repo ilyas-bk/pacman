@@ -11,6 +11,8 @@ ASSET_DIRECTORY = Path(__file__).resolve().parents[2] / "assets"
 IMAGE_FILES = {
     "pacman-right": "pacman-right.png",
     "pacman-left": "pacman-left.png",
+    "pacman-up": "pacman-up.png",
+    "pacman-down": "pacman-down.png",
     "pacman-closed": "pacman-closed.png",
     "ghost-red": "ghost-red.png",
     "ghost-pink": "ghost-pink.png",
@@ -67,12 +69,6 @@ def load_images(cell_size: int) -> dict[str, pygame.Surface]:
         images[key] = pygame.transform.smoothscale(
             original.convert_alpha(), (image_size, image_size),
         )
-
-    # The supplied Pac-Man images face left and right. Rotate for up and down.
-    images["pacman-up"] = pygame.transform.rotate(images["pacman-right"], 90)
-    images["pacman-down"] = pygame.transform.rotate(
-        images["pacman-right"], -90,
-    )
     return images
 
 

@@ -14,8 +14,8 @@ It supplies `screen`, `state`, `images`, `cell_size`, and `margin`.
 ## 2. Its functions
 
 - `load_images(cell_size)`: read the PNG files from the assets folder. Make
-  them fit the cells. Create up/down Pac-Man pictures by rotating the right
-  picture. Return the prepared pictures in `images`.
+  them fit the cells. Each Pac-Man direction has its own PNG file, so the
+  game does not turn the pictures. Return the prepared pictures in `images`.
 - `cell_center(x, y, cell_size, margin)`: change a maze position to the middle
   of its square on the screen.
 - `draw_pacgums(...)`: draw a white circle at each food position.

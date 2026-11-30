@@ -73,7 +73,7 @@ dependency list. A code check does not replace playing the game.
 | [src/common/backend_api.py](../src/common/backend_api.py) | List the data and actions the display needs from a backend. |
 | [backend_test/](../backend_test/) | Keep the temporary playable backend and its separate launcher. |
 | [src/game/status.py](../src/game/status.py) | An unfinished game-state sketch, not the connected final backend. |
-| [assets/](../assets/) | Keep the nine images used by the display. |
+| [assets/](../assets/) | Keep the eleven images used by the display. |
 | [Makefile](../Makefile) | Hold install, run, demo, and code-check commands. |
 | [pyproject.toml](../pyproject.toml) | List Python requirements, app packages, and tool settings. |
 | [expl/](./) | Explain the project and each display file. |
