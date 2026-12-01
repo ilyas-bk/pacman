@@ -3,7 +3,7 @@ from enum import Enum
 
 try:
     from src.game.maze import Maze
-except Exception:
+except ImportError:
     class Maze:
         pass
 
@@ -30,7 +30,7 @@ class GhostState:
 
 @dataclass
 class GameState:
-    maze: list[list[int]]
+    maze: Maze
     player: Position
     ghosts: list[GhostState]
     score: int
