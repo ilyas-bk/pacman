@@ -1,44 +1,43 @@
-from ..common.models import Position
-from .maze import Maze, Direction
+from .mock_models import Position
+from ..display.maze import MazeGrid
 import time
-
+from .mock_models import Direction
 
 class Player:
     def __init__(self, position: Position):
         self.position = position
 
-    def move(self, maze: Maze, direction: Direction):
-        allowed = maze.can_move(self.position, direction)
+    def move(self, maze: MazeGrid, direction: Direction) -> None: # maybe it can be a generator??
+        if not maze.can_move(self.position, direction):
+            return
 
-        if allowed:
-            match direction:
-                case Direction.NORTH:
-                    self.move_north()
-                case Direction.EAST:
-                    self.move_east()
-                case Direction.SOUTH:
-                    self.move_south()
-                case Direction.WEST:
-                    self.move_west()
+        movement = {
+            Direction.NORTH: self.move_north,
+            Direction.EAST: self.move_east,
+            Direction.SOUTH: self.move_south,
+            Direction.WEST: self.move_west
+        }
 
-    def move_north(self):
+        movement[direction]()
+
+    def move_north(self) -> None:
         self.position.y -= 1
 
-    def move_east(self):
+    def move_east(self) -> None:
         self.position.x += 1
 
-    def move_south(self):
+    def move_south(self) -> None:
         self.position.y += 1
 
-    def move_west(self):
+    def move_west(self) -> None:
         self.position.x -= 1
 
 
 # ---------------- tests
 import curses
 
-def draw_maze(stdscr, maze, player, top=0, left=32):
-    grid = maze.grid
+def draw_maze(stdscr, maze: MazeGrid, player: Player, top=0, left=32):
+    grid = maze.cells
     h, w = len(grid), len(grid[0])
 
     def put(y, x, s, attr=0):
@@ -60,14 +59,14 @@ def draw_maze(stdscr, maze, player, top=0, left=32):
             put(row + 2, col + 1, "---" if cell & Direction.SOUTH.value else "   ")
             put(row + 1, col,     "|"   if cell & Direction.WEST.value  else " ")
             put(row + 1, col + 4, "|"   if cell & Direction.EAST.value  else " ")
-            put(row + 1, col + 1, "   ") 
+            put(row + 1, col + 1, "   ")
 
-    px, py = player.position.x, player.position.y
+    px, py = player.position[0], player.position[1]
     put(top + 2 * py + 1, left + 4 * px + 2, "@", curses.A_BOLD)
 
 
 def main(stdscr):
-    player = Player(Position(7, 7))
+    player = Player((7, 7))
     grid = [[ 9,  5,  5,  5,  1,  3,  9,  3,  9,  1,  1,  1,  5,  1,  3],
             [ 8,  5,  1,  1,  2, 12,  4,  2, 10, 12,  2, 12,  3, 10, 10],
             [10,  9,  6, 12,  2,  9,  5,  2, 10,  9,  0,  3,  8,  2, 10],
@@ -83,7 +82,9 @@ def main(stdscr):
             [ 8,  4,  1,  2, 10,  8,  4,  1,  4,  4,  6, 12,  1,  4,  3],
             [10,  9,  4,  2, 12,  4,  1,  0,  1,  1,  1,  3, 12,  3, 10],
             [12,  4,  5,  4,  5,  5,  6, 12,  6, 12,  4,  4,  5,  4,  6]]
-    maze = Maze(grid)
+    entry = (0, 0)
+    exit = (1, 1)
+    maze = MazeGrid(grid, entry, exit)
 
     curses.curs_set(0)
     stdscr.keypad(True)
@@ -99,11 +100,11 @@ def main(stdscr):
     stdscr.addstr(0, 0, "WASD to move (q to quit)")
 
     def redraw():
-        x, y = player.position.x, player.position.y
+        x, y = player.position[0], player.position[1]
         stdscr.addstr(3, 0, f"Position: {player.position}     ")
-        stdscr.addstr(4, 0, f"Cell value: {maze.grid[y][x]:2}  ")
+        stdscr.addstr(4, 0, f"Cell value: {maze.cells[y][x]:2}  ")
         for i, d in enumerate(Direction):
-            stdscr.addstr(5 + i, 0, f"{d.name:<5}: {maze.can_move(player.position, d)}   ")
+            stdscr.addstr(5 + i, 0, f"{d.name:<5}: {maze.can_move(player.position, d)}   ") # this turns false, because .can_move changed
         draw_maze(stdscr, maze, player)
         stdscr.refresh()
 
@@ -115,11 +116,10 @@ def main(stdscr):
             continue
         if key == ord('q'):
             break
-        if key in moves:
-            while maze.can_move(player.position, moves[key]): # this controlls the automatic movement - it shouldn't..
-                time.sleep(.2)
-                player.move(maze, moves[key])
-                redraw()
+        if maze.can_move(player.position, moves[key]): # this controlls the automatic movement - it shouldn't..
+            time.sleep(.2)
+            player.move(maze, moves[key])
+            redraw()
 
 
 if __name__ == "__main__":
