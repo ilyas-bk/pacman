@@ -48,6 +48,8 @@ python3 pac-man.py config.json
 - `Ghost` has two states: `following` chases the player through the maze,
   and `scattered` moves in random legal directions.
 - Ghosts start scattered, then alternate between scattered and following.
+- Two ghosts never share a maze cell; a ghost picks another direction when
+  the next cell is already taken.
 - A super-pacgum makes ghosts edible and turns them around. Edible ghosts run
   away from the player and are worth `points_per_ghost` when caught.
 - Eating every pacgum finishes the level. Score, lives, and cheat mode carry

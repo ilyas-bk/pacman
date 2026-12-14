@@ -4,6 +4,7 @@ The display only reads these values. Movement, ghost choices, and every
 other game rule live in ``backend.py``.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from enum import StrEnum
 from random import Random
@@ -98,21 +99,28 @@ class Ghost:
             maze: MazeGrid,
             distances: dict[Position, int],
             rng: Random,
+            blocked: Collection[Position] = (),
     ) -> str | None:
         """Pick one legal step for this ghost.
 
         Following ghosts move toward the player using the supplied distance
         map. Scattered ghosts choose a random passage. Edible ghosts run in
         the opposite direction, away from the player. A ghost turns back only
-        when it reaches a dead end.
+        when it reaches a dead end. Cells in ``blocked`` belong to other
+        ghosts and are never chosen, so two ghosts cannot share a cell.
         """
         moves = maze.available_moves(self.position)
         if not moves:
             return None
 
+        blocked_cells = set(blocked)
         reverse = OPPOSITE_DIRECTIONS.get(self.direction)
         forward = [move for move in moves if move[0] != reverse]
-        choices = forward or moves
+        choices = _unblocked(forward, blocked_cells)
+        if not choices:
+            choices = _unblocked(moves, blocked_cells)
+        if not choices:
+            return None
 
         if self.edible:
             return _random_choice(_farthest(choices, distances), rng)
@@ -121,6 +129,14 @@ class Ghost:
             if nearest:
                 return _random_choice(nearest, rng)
         return _random_choice(choices, rng)
+
+
+def _unblocked(
+        moves: list[tuple[str, Position]],
+        blocked: set[Position],
+) -> list[tuple[str, Position]]:
+    """Keep only moves whose destination cell is free."""
+    return [move for move in moves if move[1] not in blocked]
 
 
 def _nearest(

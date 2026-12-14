@@ -140,6 +140,42 @@ class GhostTests(unittest.TestCase):
         self.assertFalse(ghost.eaten)
         self.assertEqual(ghost.position, ghost.spawn)
 
+    def test_blocked_cell_is_not_chosen(self) -> None:
+        maze = MazeGrid(cells=[[0, 0, 0, 0, 0]], entry=(0, 0), exit=(4, 0))
+        ghost = Ghost(2, 0, (255, 0, 0), direction="right")
+        distances = distance_map(maze, (0, 0))
+        direction = ghost.choose_direction(
+            maze, distances, Random(0), blocked=[(3, 0)],
+        )
+        self.assertEqual(direction, "left")
+        self.assertIsNone(ghost.choose_direction(
+            maze, distances, Random(0), blocked=[(1, 0), (3, 0)],
+        ))
+
+    def test_visible_ghosts_never_share_a_cell(self) -> None:
+        backend = make_backend(seed=9)
+        for _ in range(3000):
+            backend.update(0.01)
+            positions = [
+                ghost.position
+                for ghost in backend.state.ghosts
+                if not ghost.eaten
+            ]
+            self.assertEqual(len(positions), len(set(positions)))
+
+    def test_revived_ghost_avoids_occupied_spawn(self) -> None:
+        backend = make_backend()
+        state = backend.state
+        ghost = state.ghosts[0]
+        other = state.ghosts[1]
+        ghost.spawn = other.position
+        ghost.eaten = True
+        state.power_time_remaining = 0.01
+        backend.update(0.02)
+        self.assertNotEqual(ghost.position, other.position)
+        positions = [item.position for item in state.ghosts]
+        self.assertEqual(len(positions), len(set(positions)))
+
 
 class LevelTests(unittest.TestCase):
     """Check lives, timeouts, and level progress."""

@@ -10,7 +10,7 @@ from random import Random
 from src.display.maze import DIRECTIONS, MazeGrid, generate_maze
 
 from .layout import create_level
-from .models import OPPOSITE_DIRECTIONS, GameState, GhostMode
+from .models import OPPOSITE_DIRECTIONS, GameState, GhostMode, Position
 from .pathing import distance_map
 
 
@@ -237,18 +237,24 @@ class Backend:
         """Move every ghost once, then check whether one caught the player."""
         state = self._state
         distances = distance_map(self._maze, state.player.position)
+        occupied = {
+            ghost.position for ghost in state.ghosts if not ghost.eaten
+        }
         for ghost in state.ghosts:
             if ghost.eaten:
                 continue
+            blocked = occupied - {ghost.position}
             direction = ghost.choose_direction(
-                self._maze, distances, self._rng,
+                self._maze, distances, self._rng, blocked,
             )
             if direction is None:
                 continue
             change_x, change_y, _, _ = DIRECTIONS[direction]
             ghost.direction = direction
+            occupied.discard(ghost.position)
             ghost.x += change_x
             ghost.y += change_y
+            occupied.add(ghost.position)
         self._resolve_ghost_contact()
 
     def _collect_food(self) -> None:
@@ -285,10 +291,51 @@ class Backend:
         )
         if state.power_time_remaining <= TIME_EPSILON:
             state.power_time_remaining = 0.0
-            for ghost in state.ghosts:
-                ghost.edible = False
-                if ghost.eaten:
-                    ghost.respawn()
+            self._revive_ghosts()
+
+    def _revive_ghosts(self) -> None:
+        """Return eaten ghosts without placing two on the same cell."""
+        state = self._state
+        occupied = {
+            ghost.position for ghost in state.ghosts if not ghost.eaten
+        }
+        reserved = occupied | {state.player.position}
+        for ghost in state.ghosts:
+            ghost.edible = False
+            if not ghost.eaten:
+                continue
+            target = ghost.spawn if ghost.spawn is not None else ghost.position
+            cell = target
+            if cell in reserved:
+                cell = self._nearest_free_cell(target, reserved)
+            ghost.x, ghost.y = cell
+            ghost.eaten = False
+            occupied.add(cell)
+            reserved.add(cell)
+
+    def _nearest_free_cell(
+            self,
+            target: Position,
+            occupied: set[Position],
+    ) -> Position:
+        """Find the closest open cell that no ghost or the player uses."""
+        free_cells = [
+            (x, y)
+            for y in range(self._maze.height)
+            for x in range(self._maze.width)
+            if self._maze.is_open((x, y)) and (x, y) not in occupied
+        ]
+        if not free_cells:
+            return target
+        return min(
+            free_cells,
+            key=lambda position: (
+                abs(position[0] - target[0])
+                + abs(position[1] - target[1]),
+                position[1],
+                position[0],
+            ),
+        )
 
     def _advance_mode(self, elapsed_seconds: float) -> None:
         """Alternate the whole ghost team between scattered and following."""
