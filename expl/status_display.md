@@ -56,6 +56,6 @@ not game controls. `finally` always stops text input when leaving the screen.
 
 ## 4. Small example
 
-Type `Bad_` and press Enter. The demo backend rejects the underscore.
+Type `Bad_` and press Enter. The backend rejects the underscore.
 The display shows its message. Press Backspace to make `Bad`.
 Press Enter again. If saving succeeds, the menu opens.

@@ -19,9 +19,10 @@ There are two main parts:
 - **Display:** the part the player sees and uses. This is your main job.
 - **Backend:** the part that decides the game rules. Your teammate builds it.
 
-The display works with a separate playable demo now.
-The team's real backend is not connected yet. This means the whole final
-project is **not finished**, even though the display screens are in place.
+The display is connected to the real backend in `src/backend/`.
+The backend owns movement, ghost behaviour, food, points, levels, and saved
+scores. The final submission still needs the remaining team checks listed
+at the end of this guide.
 
 ## 2. What do we use, and why?
 
@@ -33,7 +34,7 @@ project is **not finished**, even though the display screens are in place.
 | PNG images | Show Pac-Man, ghosts, and the menu background. |
 | JSON | Store settings and saved score data as text. |
 | `uv` | Prepare the Python environment and install project packages. |
-| Makefile | Give short commands such as `make demo`. |
+| Makefile | Give short commands such as `make run`. |
 | flake8 | Check code style and some simple mistakes. |
 | mypy | Check that the types of values fit the code. |
 
@@ -41,7 +42,7 @@ A **package** is code that we can use in our project.
 An **environment** is a separate place for this project's Python packages.
 It helps us avoid mixing them with other projects.
 
-### Start the current demo
+### Start the game
 
 You need Python, `uv`, and `make` installed. Keep the supplied maze wheel
 in the project too. A wheel is a ready-to-install Python package file.
@@ -50,14 +51,11 @@ Open a terminal in the project folder, then run:
 
 ```sh
 make install
-make demo
+make run
 ```
 
-`make install` runs `uv sync`. `make demo` opens the display with temporary
-game data. You need a desktop session to see the Pygame window.
-
-`make run` is the final launcher. It currently reports that the real backend
-is missing and exits. It does not secretly start the demo.
+`make install` runs `uv sync`. `make run` opens the display with the real
+backend. You need a desktop session to see the Pygame window.
 
 For code checks, use `make lint` when flake8 and mypy are installed and
 available in the terminal. These tools are not listed in the app's current
@@ -71,10 +69,10 @@ dependency list. A code check does not replace playing the game.
 | [config.json](../config.json) | Hold level sizes, time, points, seed, and score filename. |
 | [src/display/](../src/display/) | Your screens, drawing code, settings reader, and maze wrapper. |
 | [src/common/backend_api.py](../src/common/backend_api.py) | List the data and actions the display needs from a backend. |
-| [backend_test/](../backend_test/) | Keep the temporary playable backend and its separate launcher. |
+| [src/backend/](../src/backend/) | Keep the real game rules, ghost classes, and score storage. |
 | [src/game/status.py](../src/game/status.py) | An unfinished game-state sketch, not the connected final backend. |
 | [assets/](../assets/) | Keep the eleven images used by the display. |
-| [Makefile](../Makefile) | Hold install, run, demo, and code-check commands. |
+| [Makefile](../Makefile) | Hold install, run, and code-check commands. |
 | [pyproject.toml](../pyproject.toml) | List Python requirements, app packages, and tool settings. |
 | [expl/](./) | Explain the project and each display file. |
 
@@ -82,9 +80,9 @@ The maze wrapper uses the assigned generator with `perfect=False`.
 It does not replace the generator. It checks the returned grid and gives
 our code an easy way to read cells and walls.
 
-A **seed** is a number used to repeat a maze. The final game must use the
+A **seed** is a number used to repeat a maze. The final game uses the
 required fixed seed for the first level and random generation for later
-levels. The demo currently reuses the configured seed for all levels.
+levels.
 
 ## 4. How does the whole program work?
 
@@ -122,7 +120,7 @@ field names and value types.
 ## 5. What is your job, and what is already there?
 
 Your job is to make the game clear to see and easy to control.
-These parts are already implemented for use with the demo:
+These parts are already implemented and connected to the real backend:
 
 | Your part | What it does | Read more |
 | --- | --- | --- |
@@ -174,7 +172,7 @@ Useful Pygame tools in this project:
 - `Clock.tick(30)`: limit drawing to about 30 frames each second and measure time.
 
 A **frame** is one picture of the game. A simple build order is:
-open a window, draw fixed content, add keys, use demo data, then connect the
+open a window, draw fixed content, add keys, use sample data, then connect the
 real backend. Build one screen at a time.
 
 Load and prepare images after opening the window. Reuse images and fonts
@@ -182,11 +180,11 @@ instead of loading them again for every frame.
 
 ## 7. What hard parts did we need to solve?
 
-### The real backend was not ready
+### The real backend was not ready at first
 
-We needed to play and check the screens without it.
-The separate `backend_test/` demo solves this. No display file imports it,
-and the final launcher does not depend on it.
+The display was built with a temporary playable backend so the screens could
+be checked. That folder has now been replaced by `src/backend/`. No display
+file imports the backend; `pac-man.py` creates it and passes it to `des_main()`.
 
 ### Maze positions are not screen positions
 
@@ -232,33 +230,34 @@ that the save worked. Only the backend reads and writes score files.
 
 1. Agree on the shared API with your teammate. Check positions, directions,
    food sets, ghost flags, status flags, and score methods.
-2. Together, connect the real backend in `pac-man.py` inside `connect_backend()`.
-   Do not copy the demo rules into display files.
+2. The real backend is connected in `pac-man.py` inside `connect_backend()`.
+   Do not copy backend rules into display files.
 3. Test all screens with real data. Include pause, new games, different maze
    sizes, cheats, loss, victory, name errors, and score read/save errors.
 4. Fix any display problems found during that test.
 
-The display has been checked with the demo. That does not prove that the
-real backend and display work together yet.
+The display has been checked with sample data. Test it again with the real
+backend and a real save file before submission.
 
 ### Backend and shared team work
 
-- Finish and check the real game rules: ghost movement, power, collisions,
-  respawn, and level progression. Keep score and remaining lives between levels.
-- Check the required first-level seed and later random mazes.
-- Decide the timeout rule. The demo stops its timer at zero but does not lose
-  the game because of it.
-- Confirm what food is needed to finish a level. The subject says all pacgums
-  but describes super-pacgums separately. The demo requires both food sets
-  to be empty. The team must confirm the intended rule.
+- The real game rules are in `src/backend/`: player movement, two ghost
+  behaviours (`following` and `scattered`), edible ghosts, collisions,
+  respawn, and level progression. Score and lives carry between levels.
+- The first level uses the configured seed. Later levels generate a new maze
+  and keep the score and lives from the previous level.
+- Timeout rule: when the level clock reaches zero, the player loses one life
+  and the clock restarts. Zero lives opens Game over.
+- Level completion rule: both pacgum sets must be empty. The team should still
+  confirm the subject's intended wording.
 - Check the subject's graphics rule. It asks for MiniLibX equivalents for
   graphics functions. Some Pygame tools have no clear direct equivalent.
   We cannot claim this rule is satisfied yet.
 - Finish the submission work: full English README, team login names,
   project records, and the required build and platform checks.
 
-The demo's ghosts wander and freeze during power. This is practice behaviour,
-not proof of the final required chase and flee rules.
+Ghosts start scattered, then alternate between following the player and
+moving in random directions. During power they become edible and run away.
 These backend and team tasks are not all your display responsibility.
 
 ## 9. What should you learn from this work?
@@ -274,7 +273,7 @@ After studying and trying the code, you should be able to explain:
 - **Safe files:** check settings and report errors without hiding them.
 - **Useful checks:** style and type checks help, but you must also use the app.
 
-To practise now, run the demo. Open Instructions, start a game, pause it,
+To practise now, run the game. Open Instructions, start a game, pause it,
 return to the menu, and start again. Then press C and N to check level changes.
 On the final level, this opens Victory. Test name entry and Highscores too.
 Use a separate score filename in a practice config if you want to keep

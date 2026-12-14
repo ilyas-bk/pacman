@@ -1,7 +1,7 @@
 PYTHON = python3
 CONFIG = config.json
 
-.PHONY: install run demo debug clean lint lint-strict
+.PHONY: install run debug test clean lint lint-strict
 
 install:
 	uv sync
@@ -9,11 +9,11 @@ install:
 run:
 	uv run $(PYTHON) pac-man.py $(CONFIG)
 
-demo:
-	uv run $(PYTHON) -m backend_test.run_demo $(CONFIG)
-
 debug:
 	uv run $(PYTHON) -m pdb pac-man.py $(CONFIG)
+
+test:
+	uv run $(PYTHON) -m unittest discover -v
 
 clean:
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +

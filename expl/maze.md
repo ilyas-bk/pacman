@@ -7,8 +7,8 @@
 Ask the assigned outside package for a maze. Check the result and give the
 program a simple `MazeGrid` object. This file does not write a new generator.
 
-The demo connection calls `generate_maze()`. Drawing uses the returned grid.
-The temporary backend also uses its movement checks.
+The real backend calls `generate_maze()`. Drawing uses the returned grid.
+The backend also uses its movement checks.
 
 ## 2. Its functions and class
 

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pygame
 
+from src.backend import GameConnection
 from src.common.backend_api import BackendConnection
 from src.display.config import load_config
 from src.display.main_despaly import des_main
@@ -13,11 +14,8 @@ from src.display.maze import MazeGenerationError
 
 
 def connect_backend(config: dict, config_path: Path) -> BackendConnection:
-    """Replace this function body with the real backend constructor."""
-    raise ValueError(
-        "The real backend is not connected yet. "
-        "Use 'make demo' to play with temporary data."
-    )
+    """Create the real game connection and score storage."""
+    return GameConnection(config, config_path)
 
 
 def main() -> int:
