@@ -1,17 +1,15 @@
-"""Draw the menu and read the player's keys. No game rules live here."""
+"""Draw and control the game's menu screens."""
 
 from collections.abc import Sequence
 from pathlib import Path
 
 import pygame
 
-
-# SETTINGS: change the menu text and colours here.
 MENU_SIZE = (900, 760)
-BACKGROUND_PATH = (Path(__file__).resolve().parents[2]
-                   / "assets" / "menu-background.png")
+BACKGROUND_PATH = (
+    Path(__file__).resolve().parents[2] / "assets" / "menu-background.png"
+)
 
-# Each pair contains: (text on screen, action when Enter is pressed).
 OPTIONS = (
     ("START GAME", "start"),
     ("HIGHSCORES", "highscores"),
@@ -21,8 +19,9 @@ OPTIONS = (
 
 YELLOW = (255, 225, 59)
 WHITE = (245, 246, 250)
-MUTED = (174, 184, 207)  # Softer text for keyboard hints.
+MUTED = (174, 184, 207)
 DARK = (5, 7, 12)
+
 INSTRUCTIONS = (
     "Arrow keys: move Pac-Man",
     "Eat small dots to gain points.",
@@ -39,11 +38,10 @@ INSTRUCTIONS = (
 def draw_centered(screen: pygame.Surface, font: pygame.font.Font,
                   text: str, y: int, color: tuple[int, int, int] = WHITE,
                   ) -> None:
-    """Turn text into an image, then put it in the middle of the window."""
+    """Draw text in the middle of the screen."""
     image = font.render(text, True, color)
-    text_box = image.get_rect()
-    text_box.center = (MENU_SIZE[0] // 2, y)
-    screen.blit(image, text_box)
+    image_rect = image.get_rect(center=(MENU_SIZE[0] // 2, y))
+    screen.blit(image, image_rect)
 
 
 def draw_menu(screen: pygame.Surface, background: pygame.Surface,
@@ -51,14 +49,12 @@ def draw_menu(screen: pygame.Surface, background: pygame.Surface,
               body_font: pygame.font.Font, page: str = "menu",
               highscores: Sequence[tuple[str, int]] = (),
               score_error: str = "") -> None:
-    """Draw one screen. This function does not read keys or change pages."""
+    """Draw the menu or one of its information pages."""
     screen.blit(background, (0, 0))
 
     if page == "menu":
-        y = 396  # Height of the first choice.
-        for index in range(len(OPTIONS)):
-            option = OPTIONS[index]
-            label = option[0]
+        y = 396
+        for index, (label, _) in enumerate(OPTIONS):
             color = WHITE
             if index == selected:
                 color = DARK
@@ -66,17 +62,14 @@ def draw_menu(screen: pygame.Surface, background: pygame.Surface,
                                  (262, y - 29, 376, 58), border_radius=6)
                 pygame.draw.polygon(screen, DARK,
                                     [(283, y - 11), (294, y), (283, y + 11)])
-            text = f"{index + 1}. {label}"
-            draw_centered(screen, font, text, y, color)
-            y += 67  # Space before the next choice.
+            draw_centered(screen, font, f"{index + 1}. {label}", y, color)
+            y += 67
         hint = "1-4 or Up / Down: choose    Enter: open"
 
     elif page == "instructions":
         draw_centered(screen, font, "INSTRUCTIONS", 365, YELLOW)
-        y = 410
-        for text in INSTRUCTIONS:
-            draw_centered(screen, body_font, text, y)
-            y += 27
+        for index, text in enumerate(INSTRUCTIONS):
+            draw_centered(screen, body_font, text, 410 + index * 27)
         hint = "Esc: back to menu"
 
     elif page == "highscores":
@@ -85,16 +78,10 @@ def draw_menu(screen: pygame.Surface, background: pygame.Surface,
             draw_centered(screen, body_font, score_error, 450)
         elif not highscores:
             draw_centered(screen, body_font, "No scores yet", 450)
-        y = 414
-        rank = 1
-        for row in highscores[:10]:  # Show only the first ten scores.
-            name = row[0]
-            score = row[1]
-            # Pad short names with spaces to keep the score rows lined up.
+
+        for rank, (name, score) in enumerate(highscores[:10], start=1):
             text = f"{rank:2}. {name[:10]:10}  {score}"
-            draw_centered(screen, body_font, text, y)
-            y += 24
-            rank += 1
+            draw_centered(screen, body_font, text, 414 + (rank - 1) * 24)
         hint = "Esc: back to menu"
 
     else:
@@ -106,71 +93,54 @@ def draw_menu(screen: pygame.Surface, background: pygame.Surface,
 def show_main_menu(highscores: Sequence[tuple[str, int]] = (),
                    score_error: str = "") -> bool:
     """Return True to start a game, or False to close the app."""
-    # 1. Open the window. Load the image and fonts only once.
     screen = pygame.display.set_mode(MENU_SIZE)
     pygame.display.set_caption("Pac-Man")
     try:
         background = pygame.image.load(str(BACKGROUND_PATH)).convert()
     except (OSError, pygame.error) as error:
         raise ValueError(f"Could not load menu background: {error}") from error
+
     font = pygame.font.Font(None, 40)
     body_font = pygame.font.Font(None, 25)
     clock = pygame.time.Clock()
-    selected = 0  # Start with the first choice.
+    selected = 0
     page = "menu"
+    number_keys = {
+        pygame.K_1: 0, pygame.K_KP1: 0,
+        pygame.K_2: 1, pygame.K_KP2: 1,
+        pygame.K_3: 2, pygame.K_KP3: 2,
+        pygame.K_4: 3, pygame.K_KP4: 3,
+    }
 
     while True:
-        # 2. Draw the current page, up to 30 times each second.
         clock.tick(30)
         draw_menu(screen, background, selected, font, body_font,
                   page, highscores, score_error)
         pygame.display.flip()
 
-        # 3. Read what the player did.
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return False
+            if event.type != pygame.KEYDOWN:
+                continue
 
-            elif event.type == pygame.KEYDOWN:
-                key = event.key
-
-                # Esc closes the menu, or comes back from a help page.
-                if key == pygame.K_ESCAPE:
-                    if page == "menu":
-                        return False
-                    else:
-                        page = "menu"
-
-                # All other keys only work on the main menu.
-                elif page == "menu":
-                    if key == pygame.K_UP:
-                        selected = selected - 1
-                        if selected < 0:
-                            selected = len(OPTIONS) - 1
-
-                    elif key == pygame.K_DOWN:
-                        selected = selected + 1
-                        if selected == len(OPTIONS):
-                            selected = 0
-
-                    # Python counts from 0: choice 1 has index 0.
-                    # K_KP1 means the 1 key on the number pad.
-                    elif key == pygame.K_1 or key == pygame.K_KP1:
-                        selected = 0
-                    elif key == pygame.K_2 or key == pygame.K_KP2:
-                        selected = 1
-                    elif key == pygame.K_3 or key == pygame.K_KP3:
-                        selected = 2
-                    elif key == pygame.K_4 or key == pygame.K_KP4:
-                        selected = 3
-
-                    # Enter opens the selected choice.
-                    elif key == pygame.K_RETURN or key == pygame.K_KP_ENTER:
-                        option = OPTIONS[selected]
-                        action = option[1]
-                        if action == "start":
-                            return True
-                        elif action == "exit":
-                            return False
-                        else:
-                            page = action
+            key = event.key
+            if key == pygame.K_ESCAPE:
+                if page == "menu":
+                    return False
+                page = "menu"
+            elif page != "menu":
+                continue
+            elif key == pygame.K_UP:
+                selected = (selected - 1) % len(OPTIONS)
+            elif key == pygame.K_DOWN:
+                selected = (selected + 1) % len(OPTIONS)
+            elif key in number_keys:
+                selected = number_keys[key]
+            elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                action = OPTIONS[selected][1]
+                if action == "start":
+                    return True
+                if action == "exit":
+                    return False
+                page = action

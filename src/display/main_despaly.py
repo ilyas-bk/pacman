@@ -52,7 +52,7 @@ def _play_game(backend: GameBackend,
     clock = pygame.time.Clock()
     # 2. Update, draw, and read keys until we leave the game.
     while True:
-        elapsed_ms = clock.tick(30)
+        elapsed_ms = clock.tick(20)
         elapsed_seconds = elapsed_ms / 1000
         backend.update(elapsed_seconds)
         state = backend.state
