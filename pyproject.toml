@@ -19,3 +19,4 @@ exclude = ["^mazegenerator/", "^mazegenerator-00001/", '^mazegenerator-2\.1\.0\.
 [[tool.mypy.overrides]]
 module = ["mazegenerator", "mazegenerator.*"]
 follow_imports = "skip"
+ignore_missing_imports = true

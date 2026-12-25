@@ -33,16 +33,33 @@ python3 pac-man.py config.json
 
 ## Project layout
 
+The code has two layers. The arrow shows which one may import the other:
+
+```
+src/ui/  ──uses──▶  src/game/
+(pygame: draw, keys)   (rules only, never imports pygame)
+```
+
 | Path | Purpose |
 | --- | --- |
-| `pac-man.py` | Final launcher: reads the config and connects the backend. |
+| `pac-man.py` | Launcher: reads the config and starts the UI. |
 | `config.json` | Level sizes, lives, seed, time, points, and score file. |
-| `src/backend/` | Real game rules, `Player` and `Ghost` classes, scores. |
-| `src/common/backend_api.py` | Shared interface between backend and display. |
-| `src/display/` | Menu, maze, characters, HUD, pause, and result screens. |
-| `assets/` | Images used by the display. |
+| `src/config.py` | Reads and checks the config file. |
+| `src/game/maze.py` | The maze grid and which moves are legal. |
+| `src/game/characters.py` | `Player` and `Ghost`, and how a ghost picks a move. |
+| `src/game/level.py` | Places the player, ghosts, and food in a new maze. |
+| `src/game/game.py` | `Game`: every rule (movement, food, lives, levels, time). |
+| `src/game/scores.py` | Loads and saves the ten best scores. |
+| `src/ui/app.py` | Loops through the screens: menu, game, result. |
+| `src/ui/menu.py`, `play.py`, `end.py` | One file per screen. |
+| `src/ui/common.py` | Colours, fonts, and key helpers shared by the screens. |
+| `assets/` | Images used by the UI. |
 
-## Backend rules
+The UI only does two things with a game: it calls `game.update()`,
+`request_direction()`, `toggle_pause()`, `toggle_cheat()` or
+`complete_level()`, and it reads `game.state` to draw it.
+
+## Game rules
 
 - `Player` moves cell by cell and buffers the next requested direction.
 - `Ghost` has two states: `following` chases the player through the maze,
