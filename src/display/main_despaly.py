@@ -9,12 +9,13 @@ from .game_display import draw_game_objects, load_images
 from .hud_display import HUD_FONT_SIZE, HUD_HEIGHT, draw_hud
 from .maze_display import draw_maze
 from .menu_display import show_main_menu
+from .reaction_display import ReactionDisplay
 from .status_display import (
     STATUS_FONT_SIZE, draw_status_overlay, show_end_screen,
 )
 
 
-def des_main(config: dict, connection: BackendConnection) -> None:
+def des_main(config: dict[str, object], connection: BackendConnection) -> None:
     """Open the menu and send player actions to the supplied backend."""
     pygame.init()
     try:
@@ -49,20 +50,24 @@ def _play_game(backend: GameBackend,
     window_size = None
     pause_choice = 0
     images = None
+    reactions = ReactionDisplay(backend.state)
     clock = pygame.time.Clock()
     # 2. Update, draw, and read keys until we leave the game.
     while True:
         elapsed_ms = clock.tick(20)
         elapsed_seconds = elapsed_ms / 1000
-        backend.update(elapsed_seconds)
+        if not backend.state.status.game_over:
+            backend.update(elapsed_seconds)
         state = backend.state
+        reactions.update(state, elapsed_ms)
         current_maze = backend.maze
         screen_width = current_maze.width * cell_size + 2 * margin
         maze_height = current_maze.height * cell_size + 2 * margin
         screen_height = maze_height + HUD_HEIGHT
 
-        # The result screen handles name typing and returning to the menu.
-        if state.status.game_over or state.status.won:
+        # Show the broken heart even when the last life is lost.
+        if state.status.won or (state.status.game_over and
+                                reactions.remaining_ms == 0):
             return show_end_screen(state, scores_backend,
                                    status_font, hud_font, clock)
 
@@ -77,9 +82,10 @@ def _play_game(backend: GameBackend,
         if images is None:
             images = load_images(cell_size)
 
-        # Draw the four parts of the game, from back to front.
+        # Draw the game from back to front.
         screen.fill((0, 0, 0))
         draw_hud(screen, state, hud_font)
+        reactions.draw(screen)
         draw_maze(maze_screen, current_maze, cell_size, margin)
         draw_game_objects(maze_screen, state, images, cell_size, margin)
         draw_status_overlay(maze_screen, state.status,

@@ -1,15 +1,10 @@
-"""Use the assigned maze package in the Pac-Man game.
-
-A position is written as (x, y): x is the column and y is the row.
-A cell number uses these wall bits: 1 north, 2 east, 4 south, 8 west.
-"""
+"""Read mazes from the assigned generator and check their walls."""
 
 from dataclasses import dataclass
 
+Position = tuple[int, int]  # (column, row)
 
-Position = tuple[int, int]
-
-# change_x, change_y, current wall, wall on the next cell
+# Each direction gives change_x, change_y, wall, opposite_wall.
 DIRECTIONS = {
     "up": (0, -1, 1, 4),
     "right": (1, 0, 2, 8),
@@ -19,25 +14,19 @@ DIRECTIONS = {
 
 
 class MazeGenerationError(RuntimeError):
-    """The assigned maze package could not create a maze."""
+    """The assigned package could not create a maze."""
 
 
 @dataclass
 class MazeGrid:
-    """A checked maze grid returned by the assigned package.
-
-    Attributes:
-        cells: Maze data. Read a cell with cells[y][x].
-        entry: Start cell as (x, y).
-        exit: End cell as (x, y).
-    """
+    """Store the maze rows and the entry and exit positions."""
 
     cells: list[list[int]]
     entry: Position
     exit: Position
 
     def __post_init__(self) -> None:
-        """Reject empty, uneven, or invalid maze data."""
+        """Check the rows, wall values and endpoints."""
         if not self.cells or not self.cells[0]:
             raise ValueError("The maze must contain at least one cell.")
 
@@ -48,13 +37,12 @@ class MazeGrid:
             for cell in row:
                 if isinstance(cell, bool) or not isinstance(cell, int):
                     raise ValueError("Every maze cell must be an integer.")
-                if not 0 <= cell <= 15:
+                if cell < 0 or cell > 15:
                     raise ValueError("Every maze cell must be from 0 to 15.")
 
         if not self.inside(self.entry) or not self.inside(self.exit):
-            raise ValueError(
-                "The maze entry and exit must be inside the maze."
-            )
+            position_error = "The maze entry and exit must be inside the maze."
+            raise ValueError(position_error)
 
     @property
     def width(self) -> int:
@@ -67,45 +55,40 @@ class MazeGrid:
         return len(self.cells)
 
     def inside(self, position: Position) -> bool:
-        """Return whether position is inside the grid.
-
-        Args:
-            position: A coordinate written as (x, y).
-        """
+        """Check whether the position is inside the maze."""
         x, y = position
-        return 0 <= x < self.width and 0 <= y < self.height
+        if x < 0 or x >= self.width:
+            return False
+        if y < 0 or y >= self.height:
+            return False
+        return True
 
     def cell(self, position: Position) -> int | None:
-        """Return a cell's wall number, or None outside the grid.
-
-        Args:
-            position: A coordinate written as (x, y).
-        """
+        """Return the wall value or None outside the maze."""
         if not self.inside(position):
             return None
         x, y = position
         return self.cells[y][x]
 
     def is_open(self, position: Position) -> bool:
-        """Return whether a player or ghost can stand in the cell.
-
-        Cell 15 is the package's fully closed cell, used by its ``42`` shape.
-        """
+        """Check for a usable cell. Value 15 means four closed walls."""
         value = self.cell(position)
-        return value is not None and value != 15
+        if value is None or value == 15:
+            return False
+        return True
 
     def can_move(self, position: Position, direction: str) -> bool:
-        """Return whether one step is possible in direction.
-
-        Args:
-            position: Starting coordinate as (x, y).
-            direction: ``up``, ``right``, ``down``, or ``left``.
-        """
-        if direction not in DIRECTIONS or not self.is_open(position):
+        """Check both sides of the passage between two cells."""
+        if direction not in DIRECTIONS:
+            return False
+        if not self.is_open(position):
             return False
 
-        change_x, change_y, wall, opposite_wall = DIRECTIONS[direction]
-        next_position = (position[0] + change_x, position[1] + change_y)
+        values = DIRECTIONS[direction]
+        change_x, change_y, wall, opposite_wall = values
+        next_x = position[0] + change_x
+        next_y = position[1] + change_y
+        next_position = (next_x, next_y)
         if not self.is_open(next_position):
             return False
 
@@ -113,69 +96,57 @@ class MazeGrid:
         next_cell = self.cell(next_position)
         if current_cell is None or next_cell is None:
             return False
-
-        return not (current_cell & wall) and not (next_cell & opposite_wall)
+        if (current_cell & wall) != 0:
+            return False
+        if (next_cell & opposite_wall) != 0:
+            return False
+        return True
 
     def available_moves(
-        self,
-        position: Position,
+        self, position: Position,
     ) -> list[tuple[str, Position]]:
-        """Return every open direction and its destination from position.
-
-        Args:
-            position: Starting coordinate as (x, y).
-        """
-        moves: list[tuple[str, Position]] = []
+        """List each allowed direction and its destination."""
+        moves = []
         for direction, values in DIRECTIONS.items():
-            change_x, change_y, _, _ = values
             if self.can_move(position, direction):
-                destination = (
-                    position[0] + change_x,
-                    position[1] + change_y,
-                )
+                change_x = values[0]
+                change_y = values[1]
+                next_x = position[0] + change_x
+                next_y = position[1] + change_y
+                destination = (next_x, next_y)
                 moves.append((direction, destination))
         return moves
 
 
 def generate_maze(width: int, height: int, seed: int = 0) -> MazeGrid:
-    """Generate a maze with the assigned external package.
-
-    Args:
-        width: Maze width, from 15 through 25.
-        height: Maze height, from 15 through 25.
-        seed: A positive seed repeats a maze. Zero makes a random maze.
-
-    Returns:
-        A checked MazeGrid ready for the game.
-
-    Raises:
-        ValueError: If a size or seed is invalid.
-        MazeGenerationError: If the package is missing or fails.
-    """
+    """Generate a maze. Use seed 0 for a random maze."""
     if isinstance(width, bool) or not isinstance(width, int):
         raise ValueError("Maze width must be an integer.")
     if isinstance(height, bool) or not isinstance(height, int):
         raise ValueError("Maze height must be an integer.")
-    if not 15 <= width <= 25 or not 15 <= height <= 25:
-        raise ValueError("Maze width and height must be from 15 to 25.")
-    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
-        raise ValueError("Maze seed must be a non-negative integer.")
+
+    size_error = "Maze width and height must be from 15 to 25."
+    if width < 15 or width > 25:
+        raise ValueError(size_error)
+    if height < 15 or height > 25:
+        raise ValueError(size_error)
+
+    seed_error = "Maze seed must be a non-negative integer."
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError(seed_error)
+    if seed < 0:
+        raise ValueError(seed_error)
 
     try:
         from mazegenerator import MazeGenerator
 
         generator = MazeGenerator(
-            size=(width, height),
-            perfect=False,
-            seed=seed,
+            size=(width, height), perfect=False, seed=seed,
         )
-        cells = [list(row) for row in generator.maze]
-        return MazeGrid(
-            cells=cells,
-            entry=generator.maze_entry,
-            exit=generator.maze_exit,
-        )
+        cells = []
+        for row in generator.maze:
+            cells.append(list(row))
+        return MazeGrid(cells, generator.maze_entry, generator.maze_exit)
     except Exception as error:
-        raise MazeGenerationError(
-            f"Could not generate the maze: {error}"
-        ) from error
+        message = f"Could not generate the maze: {error}"
+        raise MazeGenerationError(message) from error

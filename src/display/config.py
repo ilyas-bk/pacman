@@ -23,8 +23,8 @@ def strip_comments(text: str) -> str:
     return "\n".join(clean_lines)
 
 
-def read_integer(data: dict, key: str, default: int, minimum: int,
-                 maximum: int, label: str) -> int:
+def read_integer(data: dict[str, object], key: str, default: int,
+                 minimum: int, maximum: int, label: str) -> int:
     """Read one whole number, or return its default after a warning."""
     if key not in data:
         logging.warning("%s is missing. Using %s.", label, default)
@@ -49,13 +49,13 @@ def read_integer(data: dict, key: str, default: int, minimum: int,
     return value
 
 
-def validate_config(raw: object) -> dict:
+def validate_config(raw: object) -> dict[str, object]:
     """Keep known settings and replace missing or invalid values."""
     if not isinstance(raw, dict):
         logging.warning("The config must be an object. Using defaults.")
         raw = {}
 
-    config: dict = {}
+    config: dict[str, object] = {}
 
     config["lives"] = read_integer(raw, "lives", 3, 3, 3, "lives")
 
@@ -155,7 +155,7 @@ def reject_constant(value: str) -> None:
     raise ValueError("Invalid JSON constant: " + value)
 
 
-def load_config(path: Path) -> dict:
+def load_config(path: Path) -> dict[str, object]:
     """Read the file, remove comments, decode JSON, and check settings."""
     with open(path, "r", encoding="utf-8") as file:
         text = file.read()
